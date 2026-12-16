@@ -276,6 +276,28 @@ test('prog.parse :: safe :: alias :: flags', t => {
 	t.end();
 });
 
+test('prog.parse :: options stay scoped to each invocation', t => {
+	let ctx = sade('foo')
+		.option('--format', 'Output format', 'text')
+		.command('first')
+		.option('--format', 'First command format', 'json')
+		.option('-m, --mode', 'First command mode', 'fast')
+		.command('second');
+	let opts = { lazy: true, alias: { f: ['format'] }, default: { format: 'yaml' } };
+	let first = ctx.parse(['', '', 'first', '-m', 'slow'], opts).args[0];
+	t.is(first.mode, 'slow', 'applies the first command alias');
+	t.is(first.format, 'yaml', 'per-call default takes precedence');
+	t.same(opts, { lazy: true, alias: { f: ['format'] }, default: { format: 'yaml' } }, 'does not mutate caller options');
+
+	let second = ctx.parse(['', '', 'second', '-m', 'slow', '-f', 'ini'], { lazy: true }).args[0];
+	t.same(second, { _: [], m: 'slow', f: 'ini', format: 'text' }, 'keeps aliases and defaults local to each parse');
+
+	let next = ctx.parse(['', '', 'first'], { lazy: true }).args[0];
+	t.is(next.format, 'json', 'command default takes precedence over the global default');
+	t.is(next.mode, 'fast', 'keeps the first command default');
+	t.end();
+});
+
 test('prog.parse :: lazy', t => {
 	t.plan(14);
 
