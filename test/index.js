@@ -310,6 +310,28 @@ test('prog.parse :: lazy', t => {
 	bar.handler.apply(null, bar.args); // manual bcuz lazy; +2 tests
 });
 
+test('prog.parse :: lazy :: help and version', t => {
+	let ctx = sade('foo').version('1.2.3');
+	let calls = [];
+	ctx.command('build <file>').action(() => t.fail('does not run the command'));
+	ctx.help = name => calls.push(name);
+	ctx._version = () => calls.push('version');
+
+	for (let [flag, expected] of [['-h', 'build'], ['--version', 'version']]) {
+		let output = ctx.parse(['', '', 'build', flag], { lazy:true });
+		t.deepEqual(calls, [], 'does not print ' + flag + ' during lazy parse');
+		t.is(output && output.name, 'build', 'keeps the command name');
+		t.deepEqual(output && output.args, [], 'does not require command arguments');
+		t.is(typeof (output && output.handler), 'function', 'returns a callable handler');
+		if (output) output.handler.apply(null, output.args);
+		t.deepEqual(calls.splice(0), [expected], 'runs the requested built-in once');
+	}
+
+	ctx.parse(['', '', 'build', '--help']);
+	t.deepEqual(calls, ['build'], 'eager parse still prints help immediately');
+	t.end();
+});
+
 test('prog.parse :: lazy :: single', t => {
 	t.plan(14);
 

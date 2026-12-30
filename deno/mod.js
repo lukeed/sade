@@ -168,8 +168,12 @@ class Sade {
     }
 
     // show main help if relied on "default" for multi-cmd
-    if (argv.help) return this.help(!isSingle && !isVoid && name);
-    if (argv.version) return this._version();
+    if (argv.help || argv.version) {
+      const handler = argv.help
+        ? () => this.help(!isSingle && !isVoid && name)
+        : () => this._version();
+      return opts.lazy ? { args: [], name, handler } : handler();
+    }
 
     if (!isSingle && cmd === void 0) {
       return $.error(bin, "No command specified.");

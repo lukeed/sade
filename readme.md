@@ -644,6 +644,8 @@ If true, Sade will not immediately execute the `action` handler. Instead, `parse
 
 From this, you may choose when to run the `handler` function. You also have the option to further modify the `args` for any reason, if needed.
 
+For `--help` and `--version`, lazy parsing returns an empty `args` array and a `handler` that prints the requested output when called.
+
 ```js
 let { name, args, handler } = prog.parse(process.argv, { lazy:true });
 console.log('> Received command: ', name);
